@@ -1,7 +1,7 @@
 # CareerPilot – Build Steps (from scratch)
 
 > A **job-search companion** for fresh graduates.
-> **Frontend:** React (Vite + TypeScript + Tailwind) · **Backend:** Java 21 + Spring Boot 4 microservices
+> **Frontend:** React (Vite + TypeScript + Tailwind + shadcn/ui + Motion) · **Backend:** Java 21 + Spring Boot 4 microservices
 > (Eureka, Spring Cloud Gateway, JWT auth, JPA) · **DB:** H2 locally / PostgreSQL in Docker.
 
 This file records every step in order, so you can rebuild the project yourself.
@@ -415,6 +415,105 @@ npm run lint       # oxlint
 
 ---
 
+## 10.6 UI upgrade: shadcn/ui + Bento-grid dashboard + fluid animations
+
+### a) Path alias `@/` (shadcn requires it)
+
+`tsconfig.json` **and** `tsconfig.app.json`:
+```json
+"compilerOptions": { "paths": { "@/*": ["./src/*"] } }
+```
+`vite.config.ts`:
+```ts
+import path from 'node:path'
+resolve: { alias: { '@': path.resolve(import.meta.dirname, './src') } }
+```
+
+### b) Install shadcn/ui
+
+```powershell
+cd frontend
+npx shadcn@latest init -t vite -b radix -p nova --no-monorepo
+#   -t vite   → project type
+#   -b radix  → components built on Radix UI primitives
+#   -p nova   → style preset (Lucide icons + Geist font)
+
+npx shadcn@latest add card input label textarea select dialog badge progress tabs slider sonner skeleton separator avatar tooltip dropdown-menu sheet
+```
+What this does:
+- creates `components.json` (shadcn config) and `src/lib/utils.ts` (the `cn()` class-merge helper)
+- **copies component source files** into `src/components/ui/`. shadcn is *not* an npm UI library: the code is yours to edit
+- adds theme **CSS variables** (`--primary`, `--card`, …) to `index.css`, for both light and `.dark`
+- installs `radix-ui`, `lucide-react` (icons), `sonner` (toasts), `next-themes`, `tw-animate-css`, `@fontsource-variable/geist`, `cn`
+
+> Without `-p nova` the CLI stops at an interactive *"Which preset?"* menu.
+> The `cn` package is shadcn's own replacement for `clsx` + `tailwind-merge` (repo `shadcn-ui/cn`).
+
+Brand colour: in `index.css` change `--primary` to violet: `oklch(0.55 0.22 278)` (light) / `oklch(0.68 0.19 278)` (dark).
+
+### c) Install the animation library
+
+```powershell
+npm install motion       # formerly "framer-motion"; import from "motion/react"
+```
+
+### d) What makes it "fluid"
+
+| Technique | File | How |
+|---|---|---|
+| **Spring physics** everywhere | [src/lib/motion-presets.ts](frontend/src/lib/motion-presets.ts) | `{ type: 'spring', stiffness: 260, damping: 26 }`. Springs keep their velocity when interrupted, so nothing "snaps" |
+| **Staggered entrance** (rise + un-blur) | `Stagger`, `riseItem` | parent `staggerChildren: 0.06`; child `y: 18, filter: blur(6px)` → `0` |
+| **Page transitions** | [Layout.tsx](frontend/src/components/Layout.tsx) | `AnimatePresence mode="wait"` keyed by `pathname`; `FrozenOutlet` keeps the old page alive while it exits |
+| **Sliding nav pill** / filter chip | Layout, Prep | `motion.span layoutId="nav-pill"`. Motion animates the shared element between positions |
+| **Kanban cards glide between columns** | [Applications.tsx](frontend/src/pages/Applications.tsx) | `LayoutGroup` + `layoutId={"app-"+id}` on each card. Moving status = automatic FLIP animation |
+| **Cursor spotlight** on bento tiles | [motion.tsx → BentoCard](frontend/src/components/motion.tsx) | `useMotionValue` x/y + `useMotionTemplate` radial-gradient (no React re-renders) |
+| **Count-up numbers** | `AnimatedNumber` | `animate(0, value, spring)` once `useInView` is true |
+| **Self-drawing goal ring** | `RadialProgress` | SVG `motion.circle` animating `pathLength` |
+| **Height auto** accordion | Prep.tsx | `animate={{ height: 'auto' }}` (impossible with plain CSS transitions) |
+| **3D flip flashcard** | [Practice.tsx](frontend/src/pages/Practice.tsx) | `rotateY: 180` + `perspective` + `transform-style: preserve-3d` + `backface-visibility: hidden` |
+| **Aurora background** | `AuroraBackground` + `@keyframes aurora` | 3 blurred colour blobs drifting slowly (pure CSS, GPU friendly) |
+| **Fluid type & spacing** | `index.css` `@theme` | `--text-fluid-xl: clamp(1.5rem, 1.1rem + 1.6vw, 2.5rem)` → `text-fluid-xl` class, scales without breakpoints |
+| **Accessibility** | App.tsx | `<MotionConfig reducedMotion="user">` + CSS `prefers-reduced-motion` turn animations off for users who ask for that |
+
+### e) Bento grid
+
+A **bento grid** is a dashboard made of tiles of different sizes (like a Japanese bento box).
+The `bento` utility in `index.css`:
+```css
+@utility bento {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));        /* phone  */
+  grid-auto-rows: minmax(clamp(7.5rem, 6rem + 4vw, 10rem), auto);
+  grid-auto-flow: dense;                                    /* fills gaps automatically */
+  @media (width >= 48rem) { grid-template-columns: repeat(4, minmax(0, 1fr)); }  /* tablet */
+  @media (width >= 80rem) { grid-template-columns: repeat(6, minmax(0, 1fr)); }  /* desktop */
+}
+```
+Each tile picks its size with `col-span-*` / `row-span-*`. Desktop layout (6 columns):
+```
+┌──────────── Hero (4) ────────────┬─ Weekly goal ─┐
+│ greeting, quick actions          │  ring (2×2)   │
+├───────┬───────┬───────┬──────────┤               │
+│ Apps  │ Resp. │ Intvw │ Offers   │               │
+├───────┴───────┴───────┼──────────┴───────────────┤
+│ Pipeline bars (3×2)   │ Follow-ups due (3×2)     │
+│                       │  [Done] → next in 7 days │
+├───────────┬───────────┼──────────────────────────┤
+│ Practice  │ Question  │ Tip of the day           │
+│ (2)       │ bank (2)  │ (2)                      │
+└───────────┴───────────┴──────────────────────────┘
+```
+New daily-use feature: **"Done" on a follow-up** pushes the next reminder 7 days out (a `PUT` to application-service), and the row slides away.
+
+### f) Other additions
+- **Dark mode**: `next-themes` `ThemeProvider attribute="class"` + `ThemeToggle` (sun/moon icons that spin as they swap)
+- **Toasts** (`sonner`) replace error banners: `toast.success(...)` / `toast.error(errorMessage(e))`
+- **Skeleton loaders** in the shape of the real layout while data loads
+- **Code splitting**: `React.lazy(() => import('./pages/Dashboard'))` + `<Suspense>` inside the layout. Pages download on first visit
+- Lint ignores the generated `src/components/ui/**` (`.oxlintrc.json → ignorePatterns`)
+
+---
+
 ## 11. Run everything with Docker (PostgreSQL)
 
 Files: [docker-compose.yml](docker-compose.yml), [docker/postgres-init.sql](docker/postgres-init.sql),
@@ -475,6 +574,9 @@ Portfolio tips:
 | Gateway returns **503** right after startup | The gateway hasn't fetched the Eureka registry yet. Wait ~30 s |
 | Gateway returns **401** | Missing or expired token, or a different `JWT_SECRET` in gateway vs auth-service |
 | Docker: *failed to connect to the docker API* | Docker Desktop is not running. Start it and wait for "Engine running" |
+| `shadcn init` waits forever | It's showing an interactive preset menu → pass `-p nova` (and `-b radix -t vite`) |
+| `Cannot find module '@/components/ui/button'` | The `@/*` alias is missing in `tsconfig.json`, `tsconfig.app.json` **or** `vite.config.ts` (step 10.6a) |
+| Whole app flashes blank when opening a page | The `<Suspense>` for lazy pages sits above the layout → add one **inside** the layout around the outlet |
 | Port already in use | `Get-NetTCPConnection -LocalPort 8080` → `Stop-Process -Id <OwningProcess>` |
 
 ---

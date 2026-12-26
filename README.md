@@ -2,7 +2,7 @@
 
 A job-search companion for fresh graduates. Track every application, never miss a follow-up, and practise interview questions every day.
 
-**Stack:** React 19 · TypeScript · Tailwind CSS 4 · Java 21 · Spring Boot 4 · Spring Cloud Gateway · Eureka · Spring Security (JWT) · Spring Data JPA · PostgreSQL / H2 · Docker Compose
+**Stack:** React 19 · TypeScript · Tailwind CSS 4 · shadcn/ui · Motion (spring animations) · Java 21 · Spring Boot 4 · Spring Cloud Gateway · Eureka · Spring Security (JWT) · Spring Data JPA · PostgreSQL / H2 · Docker Compose
 
 ## Features
 - **Kanban board** for applications (Wishlist → Applied → Online Test → Interview → Offer / Rejected / Ghosted), with drag & drop
