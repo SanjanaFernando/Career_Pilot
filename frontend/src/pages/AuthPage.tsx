@@ -1,9 +1,23 @@
+import { AnimatePresence, motion } from 'motion/react'
+import { BellRingIcon, BrainCircuitIcon, KanbanIcon, TargetIcon } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { errorMessage } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import { Logo } from '../components/Layout'
-import { ErrorBanner } from '../components/ui'
+import { AuroraBackground, Stagger } from '../components/motion'
+import { riseItem, spring } from '@/lib/motion-presets'
+import ThemeToggle from '../components/ThemeToggle'
+import { FieldGroup } from '../components/ui'
+
+const FEATURES = [
+  { icon: KanbanIcon, text: 'Track every application from wishlist to offer' },
+  { icon: BellRingIcon, text: 'Automatic follow-up reminders' },
+  { icon: BrainCircuitIcon, text: 'Daily interview practice with flashcards' },
+  { icon: TargetIcon, text: 'Hit your weekly application goal' },
+]
 
 export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const { user, login, register } = useAuth()
@@ -15,7 +29,6 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const [busy, setBusy] = useState(false)
 
   if (user) return <Navigate to="/" replace />
-
   const isLogin = mode === 'login'
 
   async function submit(e: FormEvent) {
@@ -34,55 +47,77 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   }
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
-      <div className="hidden flex-col justify-between bg-indigo-600 p-12 text-white lg:flex">
-        <div className="text-xl font-bold">CareerPilot</div>
-        <div className="space-y-6">
-          <h1 className="text-4xl font-bold leading-tight">Your job hunt,<br />organised.</h1>
-          <ul className="space-y-3 text-indigo-100">
-            <li>✓ Track every application from wishlist to offer</li>
-            <li>✓ Never miss a follow-up</li>
-            <li>✓ Practise interview questions daily with flashcards</li>
-            <li>✓ Hit your weekly application goal</li>
+    <div className="grid min-h-svh lg:grid-cols-2">
+      <AuroraBackground />
+      <div className="relative hidden overflow-hidden bg-gradient-to-br from-primary via-violet-600 to-sky-500 p-12 text-white lg:flex lg:flex-col lg:justify-between">
+        <motion.div aria-hidden className="absolute -top-32 -right-24 size-[28rem] rounded-full bg-white/20 blur-3xl"
+          animate={{ x: [0, -60, 0], y: [0, 40, 0] }} transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }} />
+        <motion.div aria-hidden className="absolute -bottom-40 -left-20 size-[26rem] rounded-full bg-sky-300/30 blur-3xl"
+          animate={{ x: [0, 70, 0], y: [0, -30, 0] }} transition={{ duration: 16, repeat: Infinity, ease: 'easeInOut' }} />
+        <div className="relative text-xl font-semibold">CareerPilot</div>
+        <Stagger className="relative space-y-8">
+          <motion.h1 variants={riseItem} className="text-fluid-2xl leading-tight font-semibold tracking-tight">
+            Your job hunt,<br />beautifully organised.
+          </motion.h1>
+          <ul className="space-y-4">
+            {FEATURES.map(({ icon: Icon, text }) => (
+              <motion.li key={text} variants={riseItem} className="flex items-center gap-3 text-white/85">
+                <span className="grid size-9 place-items-center rounded-xl bg-white/15 backdrop-blur"><Icon className="size-4" /></span>
+                {text}
+              </motion.li>
+            ))}
           </ul>
-        </div>
-        <div className="text-sm text-indigo-200">React · Spring Boot microservices · JWT</div>
+        </Stagger>
+        <div className="relative text-sm text-white/70">React · Spring Boot microservices · JWT</div>
       </div>
 
-      <div className="flex items-center justify-center p-6">
-        <form onSubmit={submit} className="w-full max-w-sm space-y-4">
+      <div className="relative flex items-center justify-center p-6">
+        <div className="absolute top-4 right-4"><ThemeToggle /></div>
+        <motion.form onSubmit={submit} layout transition={spring}
+          className="w-full max-w-sm space-y-5 rounded-3xl bg-card/80 p-8 shadow-xl ring-1 ring-foreground/10 backdrop-blur-xl">
           <div className="lg:hidden"><Logo /></div>
-          <div>
-            <h2 className="text-2xl font-bold">{isLogin ? 'Welcome back' : 'Create your account'}</h2>
-            <p className="mt-1 text-sm text-slate-500">
-              {isLogin ? 'Log in to continue your job search.' : 'It takes 10 seconds. Free forever.'}
-            </p>
-          </div>
-          <ErrorBanner message={error} />
-          {!isLogin && (
-            <div>
-              <label className="label" htmlFor="name">Full name</label>
-              <input id="name" className="input" required maxLength={100} value={fullName} onChange={(e) => setFullName(e.target.value)} />
-            </div>
-          )}
-          <div>
-            <label className="label" htmlFor="email">Email</label>
-            <input id="email" type="email" className="input" required value={email} onChange={(e) => setEmail(e.target.value)} />
-          </div>
-          <div>
-            <label className="label" htmlFor="password">Password</label>
-            <input id="password" type="password" className="input" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
-          </div>
-          <button className="btn-primary w-full" disabled={busy}>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div key={mode} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={spring}>
+              <h2 className="text-2xl font-semibold tracking-tight">{isLogin ? 'Welcome back' : 'Create your account'}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{isLogin ? 'Log in to continue your job search.' : 'It takes 10 seconds. Free forever.'}</p>
+            </motion.div>
+          </AnimatePresence>
+
+          <AnimatePresence>
+            {error && (
+              <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto', x: [0, -6, 6, -4, 4, 0] }} exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.4 }}
+                className="overflow-hidden rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                {error}
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <AnimatePresence initial={false}>
+            {!isLogin && (
+              <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={spring} className="overflow-hidden">
+                <FieldGroup label="Full name" htmlFor="name">
+                  <Input id="name" required maxLength={100} value={fullName} onChange={(e) => setFullName(e.target.value)} />
+                </FieldGroup>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          <FieldGroup label="Email" htmlFor="email">
+            <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          </FieldGroup>
+          <FieldGroup label="Password" htmlFor="password">
+            <Input id="password" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
+          </FieldGroup>
+          <Button size="lg" className="w-full" disabled={busy}>
             {busy ? 'Please wait…' : isLogin ? 'Log in' : 'Sign up'}
-          </button>
-          <p className="text-center text-sm text-slate-500">
+          </Button>
+          <p className="text-center text-sm text-muted-foreground">
             {isLogin ? "Don't have an account? " : 'Already registered? '}
-            <Link className="font-medium text-indigo-600 hover:underline" to={isLogin ? '/register' : '/login'}>
+            <Link className="font-medium text-primary hover:underline" to={isLogin ? '/register' : '/login'}>
               {isLogin ? 'Sign up' : 'Log in'}
             </Link>
           </p>
-        </form>
+        </motion.form>
       </div>
     </div>
   )

@@ -1,53 +1,67 @@
+import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
+import { Badge } from '@/components/ui/badge'
+import { cn } from '@/lib/utils'
 import { STATUS_META, type ApplicationStatus } from '../api/types'
+import { riseItem, spring } from '@/lib/motion-presets'
 
 export function StatusBadge({ status }: { status: ApplicationStatus }) {
   const m = STATUS_META[status]
-  return <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${m.color}`}>{m.label}</span>
+  return <Badge variant="secondary" className={cn('border-0', m.color)}>{m.label}</Badge>
 }
 
 export function ConfidenceDots({ value }: { value: number }) {
   return (
-    <span className="inline-flex gap-0.5" title={`Confidence ${value}/5`}>
+    <span className="inline-flex gap-1" title={`Confidence ${value}/5`}>
       {[1, 2, 3, 4, 5].map((i) => (
-        <span key={i} className={`h-2 w-2 rounded-full ${i <= value ? 'bg-indigo-500' : 'bg-slate-200'}`} />
+        <motion.span
+          key={i}
+          initial={false}
+          animate={{ scale: i <= value ? 1 : 0.75, opacity: i <= value ? 1 : 0.35 }}
+          transition={spring}
+          className={cn('size-2 rounded-full', i <= value ? 'bg-primary' : 'bg-muted-foreground')}
+        />
       ))}
     </span>
   )
 }
 
-export function StatCard({ label, value, hint }: { label: string; value: ReactNode; hint?: ReactNode }) {
+export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="card">
-      <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</div>
-      <div className="mt-2 text-3xl font-bold text-slate-900">{value}</div>
-      {hint && <div className="mt-1 text-xs text-slate-500">{hint}</div>}
-    </div>
-  )
-}
-
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
-  return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <motion.div variants={riseItem} className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
+        <h1 className="text-fluid-xl font-semibold tracking-tight">{title}</h1>
+        {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
-    </div>
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    </motion.div>
   )
 }
 
-export function ErrorBanner({ message }: { message: string | null }) {
-  if (!message) return null
-  return <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-700">{message}</div>
+export function EmptyState({ icon, title, children }: { icon?: ReactNode; title: string; children?: ReactNode }) {
+  return (
+    <motion.div variants={riseItem}
+      className="flex flex-col items-center gap-3 rounded-2xl border border-dashed bg-card/60 px-6 py-16 text-center backdrop-blur">
+      {icon && (
+        <motion.div
+          animate={{ y: [0, -6, 0] }}
+          transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+          className="grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary [&_svg]:size-7">
+          {icon}
+        </motion.div>
+      )}
+      <div className="text-lg font-semibold">{title}</div>
+      {children}
+    </motion.div>
+  )
 }
 
-export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
+export function FieldGroup({ label, hint, htmlFor, children }: { label: string; hint?: string; htmlFor?: string; children: ReactNode }) {
   return (
-    <div className="card flex flex-col items-center gap-3 py-12 text-center">
-      <div className="text-lg font-semibold text-slate-700">{title}</div>
+    <div className="grid gap-1.5">
+      <label htmlFor={htmlFor} className="text-xs font-medium text-muted-foreground">{label}</label>
       {children}
+      {hint && <p className="text-xs text-muted-foreground/80">{hint}</p>}
     </div>
   )
 }

@@ -6,13 +6,13 @@ export const STATUSES: ApplicationStatus[] = [
 ]
 
 export const STATUS_META: Record<ApplicationStatus, { label: string; color: string; bar: string }> = {
-  WISHLIST:    { label: 'Wishlist',    color: 'bg-slate-100 text-slate-700',     bar: 'bg-slate-400' },
-  APPLIED:     { label: 'Applied',     color: 'bg-sky-100 text-sky-700',         bar: 'bg-sky-500' },
-  ONLINE_TEST: { label: 'Online Test', color: 'bg-violet-100 text-violet-700',   bar: 'bg-violet-500' },
-  INTERVIEW:   { label: 'Interview',   color: 'bg-amber-100 text-amber-800',     bar: 'bg-amber-500' },
-  OFFER:       { label: 'Offer',       color: 'bg-emerald-100 text-emerald-700', bar: 'bg-emerald-500' },
-  REJECTED:    { label: 'Rejected',    color: 'bg-rose-100 text-rose-700',       bar: 'bg-rose-500' },
-  GHOSTED:     { label: 'Ghosted',     color: 'bg-zinc-200 text-zinc-600',       bar: 'bg-zinc-400' },
+  WISHLIST:    { label: 'Wishlist',    color: 'bg-slate-500/10 text-slate-600 dark:text-slate-300',       bar: 'from-slate-400 to-slate-300' },
+  APPLIED:     { label: 'Applied',     color: 'bg-sky-500/10 text-sky-700 dark:text-sky-300',             bar: 'from-sky-500 to-cyan-400' },
+  ONLINE_TEST: { label: 'Online Test', color: 'bg-violet-500/10 text-violet-700 dark:text-violet-300',    bar: 'from-violet-500 to-purple-400' },
+  INTERVIEW:   { label: 'Interview',   color: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',       bar: 'from-amber-500 to-yellow-400' },
+  OFFER:       { label: 'Offer',       color: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300', bar: 'from-emerald-500 to-teal-400' },
+  REJECTED:    { label: 'Rejected',    color: 'bg-rose-500/10 text-rose-700 dark:text-rose-300',          bar: 'from-rose-500 to-pink-400' },
+  GHOSTED:     { label: 'Ghosted',     color: 'bg-zinc-500/15 text-zinc-600 dark:text-zinc-400',          bar: 'from-zinc-400 to-zinc-300' },
 }
 
 export interface User {
@@ -90,4 +90,13 @@ export interface PrepStats {
   reviewedToday: number
   averageConfidencePercent: number
   byCategory: Partial<Record<Category, number>>
+}
+
+/** Entity -> request body (drops server-managed fields). */
+export function toInput(a: JobApplication): ApplicationInput {
+  return {
+    company: a.company, role: a.role, location: a.location, jobUrl: a.jobUrl, source: a.source,
+    salary: a.salary, contactPerson: a.contactPerson, status: a.status, appliedDate: a.appliedDate,
+    followUpDate: a.followUpDate, notes: a.notes,
+  }
 }
