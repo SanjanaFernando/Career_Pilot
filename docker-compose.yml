@@ -1,0 +1,74 @@
+# Run everything:   docker compose up --build
+# App:              http://localhost:3000
+# Eureka dashboard: http://localhost:8761
+
+x-service-env: &service-env
+  EUREKA_URL: http://discovery-server:8761/eureka
+  DB_USERNAME: careerpilot
+  DB_PASSWORD: careerpilot
+  JWT_SECRET: ${JWT_SECRET:-change-me-this-is-a-dev-only-secret-key-1234567890}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: careerpilot
+      POSTGRES_PASSWORD: careerpilot
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U careerpilot"]
+      interval: 5s
+      retries: 10
+
+  discovery-server:
+    build: ./backend/discovery-server
+    ports: ["8761:8761"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8761/actuator/health || exit 1"]
+      interval: 10s
+      retries: 12
+
+  auth-service:
+    build: ./backend/auth-service
+    environment:
+      <<: *service-env
+      DB_URL: jdbc:postgresql://postgres:5432/authdb
+    depends_on:
+      postgres: { condition: service_healthy }
+      discovery-server: { condition: service_healthy }
+
+  application-service:
+    build: ./backend/application-service
+    environment:
+      <<: *service-env
+      DB_URL: jdbc:postgresql://postgres:5432/appsdb
+    depends_on:
+      postgres: { condition: service_healthy }
+      discovery-server: { condition: service_healthy }
+
+  prep-service:
+    build: ./backend/prep-service
+    environment:
+      <<: *service-env
+      DB_URL: jdbc:postgresql://postgres:5432/prepdb
+    depends_on:
+      postgres: { condition: service_healthy }
+      discovery-server: { condition: service_healthy }
+
+  api-gateway:
+    build: ./backend/api-gateway
+    environment:
+      <<: *service-env
+    ports: ["8080:8080"]
+    depends_on:
+      discovery-server: { condition: service_healthy }
+
+  frontend:
+    build: ./frontend
+    ports: ["3000:80"]
+    depends_on: [api-gateway]
+
+volumes:
+  pgdata:

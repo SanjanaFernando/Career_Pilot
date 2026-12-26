@@ -1,0 +1,13 @@
+# Java / Maven
+target/
+data/
+*.log
+# Node
+node_modules/
+dist/
+# IDE
+.idea/
+.vscode/
+*.iml
+# Env
+.env
