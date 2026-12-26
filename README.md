@@ -33,3 +33,10 @@ cd frontend && npm install && npm run dev    # → http://localhost:5173
 ```
 
 The full step-by-step build guide is in [steps.md](steps.md).
+
+## Deploy (Supabase + Render + Vercel)
+1. **Supabase:** create a project, run [docker/supabase-init.sql](docker/supabase-init.sql) in the SQL Editor, and copy the **Session pooler** connection details.
+2. **Render:** New → Blueprint → this repo ([render.yaml](render.yaml)). Fill in the env vars listed in each `backend/*/.env.example`. Deploy the services first, then put their URLs into the gateway's `*_SERVICE_URL` variables.
+3. **Vercel:** import the repo with **Root Directory = `frontend`** and set `VITE_API_URL` to the gateway URL ([frontend/.env.example](frontend/.env.example)). Then add the Vercel URL to the gateway's `CORS_ALLOWED_ORIGINS`.
+
+On Render the gateway calls each service by URL and Eureka is turned off (`EUREKA_ENABLED=false`), because sleeping free-tier services would be dropped from the registry. Docker and local dev still use Eureka.

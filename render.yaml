@@ -1,0 +1,89 @@
+# Render Blueprint: Dashboard -> New -> Blueprint -> pick this repo.
+# Values marked "sync: false" are asked for once in the dashboard (see each service's .env.example).
+# discovery-server is not deployed: on the free tier services sleep, stop sending Eureka heartbeats
+# and get evicted, so the gateway calls each service by its public URL instead.
+
+services:
+  - type: web
+    name: careerpilot-gateway
+    runtime: docker
+    plan: free
+    rootDir: backend/api-gateway
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: EUREKA_ENABLED
+        value: "false"
+      - key: JWT_SECRET
+        sync: false
+      - key: INTERNAL_SECRET
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: AUTH_SERVICE_URL
+        sync: false
+      - key: APPLICATION_SERVICE_URL
+        sync: false
+      - key: PREP_SERVICE_URL
+        sync: false
+
+  - type: web
+    name: careerpilot-auth
+    runtime: docker
+    plan: free
+    rootDir: backend/auth-service
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: EUREKA_ENABLED
+        value: "false"
+      - key: DB_POOL_SIZE
+        value: "3"
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: INTERNAL_SECRET
+        sync: false
+
+  - type: web
+    name: careerpilot-applications
+    runtime: docker
+    plan: free
+    rootDir: backend/application-service
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: EUREKA_ENABLED
+        value: "false"
+      - key: DB_POOL_SIZE
+        value: "3"
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: INTERNAL_SECRET
+        sync: false
+
+  - type: web
+    name: careerpilot-prep
+    runtime: docker
+    plan: free
+    rootDir: backend/prep-service
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: EUREKA_ENABLED
+        value: "false"
+      - key: DB_POOL_SIZE
+        value: "3"
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: INTERNAL_SECRET
+        sync: false

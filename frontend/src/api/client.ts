@@ -2,8 +2,13 @@ import axios from 'axios'
 
 export const TOKEN_KEY = 'careerpilot.token'
 
-/** All requests go to /api (proxied to the API Gateway). */
-export const api = axios.create({ baseURL: '/api' })
+/**
+ * API Gateway origin, e.g. https://careerpilot-gateway.onrender.com (set on Vercel).
+ * Empty = same origin: requests go to /api and are proxied by Vite (dev) or nginx (Docker).
+ */
+const API_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')
+
+export const api = axios.create({ baseURL: `${API_URL}/api` })
 
 // Attach the JWT to every request
 api.interceptors.request.use((config) => {
