@@ -34,6 +34,17 @@ cd frontend && npm install && npm run dev    # → http://localhost:5173
 
 The full step-by-step build guide is in [steps.md](steps.md).
 
+## Demo account
+Use this shared account to try the hosted app. It's public, so don't store anything private in it.
+
+| Email | Password |
+|---|---|
+| `test@example.com` | `secret123` |
+
+To restore the sample applications and interview questions after the account has been emptied, run `python scripts/seed_demo.py` (see [scripts/seed_demo.py](scripts/seed_demo.py) for options).
+
+**API:** https://careerpilot-gateway-cyrz.onrender.com. It runs on Render's free plan, so the first request after a quiet period can take a minute while the services wake up.
+
 ## Deploy (Supabase + Render + Vercel)
 1. **Supabase:** create a project, run [docker/supabase-init.sql](docker/supabase-init.sql) in the SQL Editor, and copy the **Session pooler** connection details.
 2. **Render:** New → Blueprint → this repo ([render.yaml](render.yaml)). Fill in the env vars listed in each `backend/*/.env.example`. Deploy the services first, then put their URLs into the gateway's `*_SERVICE_URL` variables.
