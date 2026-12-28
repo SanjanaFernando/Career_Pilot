@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  When the services run separately, each one's DB_URL picks its schema (currentSchema=authdb / appsdb / prepdb).
+  Here all three share one connection, so each entity is pinned to the schema its service already uses.
+  Existing Supabase data stays exactly where it is. This overrides the entities' @Table, so the indexes are repeated.
+-->
+<entity-mappings xmlns="https://jakarta.ee/xml/ns/persistence/orm"
+                 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                 xsi:schemaLocation="https://jakarta.ee/xml/ns/persistence/orm https://jakarta.ee/xml/ns/persistence/orm/orm_3_2.xsd"
+                 version="3.2">
+
+    <entity class="com.careerpilot.auth.user.User">
+        <table name="users" schema="authdb"/>
+    </entity>
+
+    <entity class="com.careerpilot.applications.domain.JobApplication">
+        <table name="job_applications" schema="appsdb">
+            <index name="idx_app_user" column-list="userId"/>
+        </table>
+    </entity>
+
+    <entity class="com.careerpilot.prep.domain.Question">
+        <table name="questions" schema="prepdb">
+            <index name="idx_q_user" column-list="userId"/>
+        </table>
+    </entity>
+
+</entity-mappings>

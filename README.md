@@ -43,11 +43,11 @@ Use this shared account to try the hosted app. It's public, so don't store anyth
 
 To restore the sample applications and interview questions after the account has been emptied, run `python scripts/seed_demo.py` (see [scripts/seed_demo.py](scripts/seed_demo.py) for options).
 
-**API:** https://careerpilot-gateway-cyrz.onrender.com. It runs on Render's free plan, so the first request after a quiet period can take a minute while the services wake up.
+**API:** https://careerpilot-gateway-cyrz.onrender.com. It runs on Render's free plan, so the first request after a quiet period can take about a minute while the server wakes up.
 
 ## Deploy (Supabase + Render + Vercel)
 1. **Supabase:** create a project, run [docker/supabase-init.sql](docker/supabase-init.sql) in the SQL Editor, and copy the **Session pooler** connection details.
-2. **Render:** New → Blueprint → this repo ([render.yaml](render.yaml)). Fill in the env vars listed in each `backend/*/.env.example`. Deploy the services first, then put their URLs into the gateway's `*_SERVICE_URL` variables.
-3. **Vercel:** import the repo with **Root Directory = `frontend`** and set `VITE_API_URL` to the gateway URL ([frontend/.env.example](frontend/.env.example)). Then add the Vercel URL to the gateway's `CORS_ALLOWED_ORIGINS`.
+2. **Render:** New → Blueprint → this repo ([render.yaml](render.yaml)). It creates **one** web service from [backend/careerpilot-api](backend/careerpilot-api). Fill in the env vars listed in [backend/careerpilot-api/.env.example](backend/careerpilot-api/.env.example).
+3. **Vercel:** import the repo with **Root Directory = `frontend`** and set `VITE_API_URL` to the Render URL ([frontend/.env.example](frontend/.env.example)). Then add the Vercel URL to `CORS_ALLOWED_ORIGINS` on Render.
 
-On Render the gateway calls each service by URL and Eureka is turned off (`EUREKA_ENABLED=false`), because sleeping free-tier services would be dropped from the registry. Docker and local dev still use Eureka.
+**Why one service on Render?** On the free plan each service sleeps after ~15 minutes idle and takes about a minute to boot. With a gateway in front of three services, one request could wait for two cold starts in a row. `careerpilot-api` compiles the auth, application and prep services' code into a single app (no copies, the services stay the source of truth) and does the gateway's job itself: it checks the JWT and sets `X-User-Id`. Each table keeps its own schema (`authdb`, `appsdb`, `prepdb`), set in [orm.xml](backend/careerpilot-api/src/main/resources/META-INF/orm.xml). Docker and local dev still run the full microservice setup with the gateway and Eureka.

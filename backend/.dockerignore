@@ -1,0 +1,7 @@
+# Used when backend/ is the Docker build context (careerpilot-api). Each service folder has its own for its own build.
+**/target
+**/data
+**/.env
+**/*.log
+**/.idea
+**/.vscode

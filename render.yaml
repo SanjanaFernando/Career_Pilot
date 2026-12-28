@@ -1,89 +1,30 @@
 # Render Blueprint: Dashboard -> New -> Blueprint -> pick this repo.
-# Values marked "sync: false" are asked for once in the dashboard (see each service's .env.example).
-# discovery-server is not deployed: on the free tier services sleep, stop sending Eureka heartbeats
-# and get evicted, so the gateway calls each service by its public URL instead.
+# Values marked "sync: false" are set in the dashboard (see backend/careerpilot-api/.env.example).
+#
+# ONE service on Render: backend/careerpilot-api runs auth + applications + prep and checks the JWT itself.
+# On the free plan every service sleeps after ~15 min idle and needs ~1 min to boot, and a request that
+# hops gateway -> service paid that twice. Locally, docker compose still runs the full microservice setup.
+#
+# The name stays "careerpilot-gateway" so an existing deployment keeps its URL (the frontend's VITE_API_URL).
 
 services:
   - type: web
     name: careerpilot-gateway
     runtime: docker
     plan: free
-    rootDir: backend/api-gateway
+    dockerContext: ./backend
+    dockerfilePath: ./backend/careerpilot-api/Dockerfile
     healthCheckPath: /actuator/health
     envVars:
-      - key: EUREKA_ENABLED
-        value: "false"
-      - key: JWT_SECRET
+      - key: DB_POOL_SIZE
+        value: "5"
+      - key: DB_URL
         sync: false
-      - key: INTERNAL_SECRET
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: JWT_SECRET
         sync: false
       - key: CORS_ALLOWED_ORIGINS
-        sync: false
-      - key: AUTH_SERVICE_URL
-        sync: false
-      - key: APPLICATION_SERVICE_URL
-        sync: false
-      - key: PREP_SERVICE_URL
-        sync: false
-
-  - type: web
-    name: careerpilot-auth
-    runtime: docker
-    plan: free
-    rootDir: backend/auth-service
-    healthCheckPath: /actuator/health
-    envVars:
-      - key: EUREKA_ENABLED
-        value: "false"
-      - key: DB_POOL_SIZE
-        value: "3"
-      - key: DB_URL
-        sync: false
-      - key: DB_USERNAME
-        sync: false
-      - key: DB_PASSWORD
-        sync: false
-      - key: JWT_SECRET
-        sync: false
-      - key: INTERNAL_SECRET
-        sync: false
-
-  - type: web
-    name: careerpilot-applications
-    runtime: docker
-    plan: free
-    rootDir: backend/application-service
-    healthCheckPath: /actuator/health
-    envVars:
-      - key: EUREKA_ENABLED
-        value: "false"
-      - key: DB_POOL_SIZE
-        value: "3"
-      - key: DB_URL
-        sync: false
-      - key: DB_USERNAME
-        sync: false
-      - key: DB_PASSWORD
-        sync: false
-      - key: INTERNAL_SECRET
-        sync: false
-
-  - type: web
-    name: careerpilot-prep
-    runtime: docker
-    plan: free
-    rootDir: backend/prep-service
-    healthCheckPath: /actuator/health
-    envVars:
-      - key: EUREKA_ENABLED
-        value: "false"
-      - key: DB_POOL_SIZE
-        value: "3"
-      - key: DB_URL
-        sync: false
-      - key: DB_USERNAME
-        sync: false
-      - key: DB_PASSWORD
-        sync: false
-      - key: INTERNAL_SECRET
         sync: false
