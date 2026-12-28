@@ -1,12 +1,15 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  ArrowRightIcon, BellRingIcon, BrainCircuitIcon, BriefcaseIcon, CalendarCheckIcon, CheckIcon,
-  LightbulbIcon, MessageSquareReplyIcon, PlusIcon, SparklesIcon, TrophyIcon, ZapIcon,
+  ArrowRightIcon, BellRingIcon, BrainCircuitIcon, BriefcaseIcon, CalendarCheckIcon, CheckIcon, ChevronDownIcon,
+  LayersIcon, LightbulbIcon, ListChecksIcon, MessageSquareReplyIcon, PlusIcon, SparklesIcon, TrophyIcon, ZapIcon,
 } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
+import { useTheme } from 'next-themes'
 import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import ReflectiveCard from '@/components/ReflectiveCard'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { errorMessage } from '../api/client'
@@ -17,7 +20,7 @@ import {
 } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { AnimatedNumber, BentoCard, RadialProgress, Stagger } from '../components/motion'
-import { spring } from '@/lib/motion-presets'
+import { riseItem, spring } from '@/lib/motion-presets'
 import { StatusBadge } from '../components/ui'
 import { daysFromToday, formatDate } from '../utils/date'
 
@@ -44,6 +47,7 @@ function plusDays(days: number) {
 
 export default function Dashboard() {
   const { user } = useAuth()
+  const { resolvedTheme } = useTheme()
   const [apps, setApps] = useState<ApplicationStats | null>(null)
   const [prep, setPrep] = useState<PrepStats | null>(null)
   const [today] = useState(() => new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }))
@@ -168,27 +172,54 @@ export default function Dashboard() {
       </BentoCard>
 
       {/* 6 ─ Practice */}
-      <BentoCard className="col-span-2">
-        <TileTitle icon={<ZapIcon />} title="Daily practice" />
-        <div className="mt-3 flex flex-1 flex-col justify-between gap-4">
-          <div>
+      <motion.div variants={riseItem} className="col-span-2 min-h-56">
+        <ReflectiveCard width="100%" height="100%" radius={16} theme={resolvedTheme === 'light' ? 'light' : 'dark'}
+          tiltStrength={6} intro={false}>
+          <div className="flex items-center justify-between gap-2 text-sm font-medium text-[var(--rc-muted)] [&_svg]:size-4">
+            <span className="flex items-center gap-2"><ZapIcon /> Daily practice</span>
+            <span className="flex items-center gap-1.5 text-xs">
+              <span className="size-1.5 rounded-full bg-emerald-500" />{prep.reviewedToday} today
+            </span>
+          </div>
+          <div className="mt-auto pt-4">
             <div className="flex items-baseline gap-2">
               <span className="text-3xl font-semibold"><AnimatedNumber value={prep.mastered} /></span>
-              <span className="text-sm text-muted-foreground">/ {prep.total} mastered</span>
+              <span className="text-sm text-[var(--rc-muted)]">/ {prep.total} mastered</span>
             </div>
-            <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
+            <div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--rc-tile-edge)]">
               <motion.div className="h-full rounded-full bg-gradient-to-r from-primary to-sky-400"
                 initial={{ width: 0 }} animate={{ width: `${prep.averageConfidencePercent}%` }} transition={{ ...spring, delay: 0.3 }} />
             </div>
-            <p className="mt-1.5 text-xs text-muted-foreground">
-              Avg. confidence {prep.averageConfidencePercent}% · {prep.reviewedToday} reviewed today
-            </p>
+            <p className="mt-1.5 text-xs text-[var(--rc-muted)]">Avg. confidence {prep.averageConfidencePercent}%</p>
           </div>
-          <Button asChild className="self-start">
-            <Link to={prep.total ? '/practice' : '/prep'}>{prep.total ? 'Practise 5 questions' : 'Set up question bank'} <ArrowRightIcon /></Link>
-          </Button>
-        </div>
-      </BentoCard>
+          {prep.total ? (
+            <div className="mt-4 flex self-start">
+              <Button asChild className="rounded-r-none">
+                <Link to="/practice">Practise 5 questions <ArrowRightIcon /></Link>
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button aria-label="More practice modes" className="rounded-l-none border-l border-l-primary-foreground/20 px-2">
+                    <ChevronDownIcon />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuItem asChild>
+                    <Link to="/practice"><LayersIcon /> Flashcards</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to="/practice?mode=mcq"><ListChecksIcon /> Try as MCQ</Link>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          ) : (
+            <Button asChild className="mt-4 self-start">
+              <Link to="/prep">Set up question bank <ArrowRightIcon /></Link>
+            </Button>
+          )}
+        </ReflectiveCard>
+      </motion.div>
 
       {/* 7 ─ Prep by category */}
       <BentoCard className="col-span-2">
